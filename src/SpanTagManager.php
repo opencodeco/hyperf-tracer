@@ -42,12 +42,14 @@ class SpanTagManager
             'path' => 'request.path',
             'method' => 'request.method',
             'header' => 'request.header',
+            // 'body' => 'request.body',
         ],
         'coroutine' => [
             'id' => 'coroutine.id',
         ],
         'response' => [
             'status_code' => 'response.status_code',
+            // 'body' => 'response.body',
         ],
     ];
 

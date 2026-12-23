@@ -91,6 +91,9 @@ class TraceMiddleware implements MiddlewareInterface
         try {
             $response = $handler->handle($request);
             $span->setTag($this->spanTagManager->get('response', 'status_code'), $response->getStatusCode());
+            if ($this->spanTagManager->has('response', 'body')) {
+                $span->setTag($this->spanTagManager->get('response', 'body'), (string) $response->getBody());
+            }
             $span->setTag('otel.status_code', 'OK');
             $this->appendCustomResponseSpan($span, $request, $response);
         } catch (Throwable $exception) {
@@ -134,6 +137,10 @@ class TraceMiddleware implements MiddlewareInterface
         $span->setTag($this->spanTagManager->get('coroutine', 'id'), (string) Coroutine::id());
         $span->setTag($this->spanTagManager->get('request', 'path'), $path);
         $span->setTag($this->spanTagManager->get('request', 'method'), $request->getMethod());
+
+        if ($this->spanTagManager->has('request', 'body')) {
+            $span->setTag($this->spanTagManager->get('request', 'body'), (string) $request->getBody());
+        }
 
         foreach ($request->getHeaders() as $key => $value) {
             if (preg_match($this->sensitive_headers_regex, $key)) {
