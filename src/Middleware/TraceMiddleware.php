@@ -29,9 +29,11 @@ use OpenTracing\Span;
 use OpenTracing\Tracer;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UriInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use RuntimeException;
 use Throwable;
 
 use function Hyperf\Coroutine\defer;
@@ -92,7 +94,7 @@ class TraceMiddleware implements MiddlewareInterface
             $response = $handler->handle($request);
             $span->setTag($this->spanTagManager->get('response', 'status_code'), $response->getStatusCode());
             if ($this->spanTagManager->has('response', 'body')) {
-                $span->setTag($this->spanTagManager->get('response', 'body'), (string) $response->getBody());
+                $span->setTag($this->spanTagManager->get('response', 'body'), $this->readBody($response->getBody()));
             }
             $span->setTag('otel.status_code', 'OK');
             $this->appendCustomResponseSpan($span, $request, $response);
@@ -139,7 +141,7 @@ class TraceMiddleware implements MiddlewareInterface
         $span->setTag($this->spanTagManager->get('request', 'method'), $request->getMethod());
 
         if ($this->spanTagManager->has('request', 'body')) {
-            $span->setTag($this->spanTagManager->get('request', 'body'), (string) $request->getBody());
+            $span->setTag($this->spanTagManager->get('request', 'body'), $this->readBody($request->getBody()));
         }
 
         foreach ($request->getHeaders() as $key => $value) {
@@ -161,6 +163,27 @@ class TraceMiddleware implements MiddlewareInterface
         $this->appendCustomSpan($span, $request);
 
         return $span;
+    }
+
+    /**
+     * Reads the body without consuming it: non-seekable streams are skipped
+     * and the original cursor position is restored on seekable ones.
+     */
+    protected function readBody(StreamInterface $body): string
+    {
+        if (! $body->isSeekable()) {
+            return '';
+        }
+
+        try {
+            $position = $body->tell();
+            $body->rewind();
+            $contents = $body->getContents();
+            $body->seek($position);
+            return $contents;
+        } catch (RuntimeException) {
+            return '';
+        }
     }
 
     protected function getPath(ServerRequestInterface $request): string
