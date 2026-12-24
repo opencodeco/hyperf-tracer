@@ -11,6 +11,7 @@ declare(strict_types=1);
  */
 use Zipkin\Samplers\BinarySampler;
 use Hyperf\Tracer\Adapter\JaegerTracerFactory;
+use Hyperf\Tracer\Adapter\NoopTracerFactory;
 use Hyperf\Tracer\Adapter\ZipkinTracerFactory;
 
 use function Hyperf\Support\env;
@@ -39,6 +40,9 @@ return [
                 'timeout' => env('ZIPKIN_TIMEOUT', 1),
             ],
             'sampler' => BinarySampler::createAsAlwaysSample(),
+        ],
+        'noop' => [
+            'driver' => NoopTracerFactory::class,
         ],
         'jaeger' => [
             'driver' => JaegerTracerFactory::class,
@@ -86,12 +90,14 @@ return [
             'path' => 'request.path',
             'method' => 'request.method',
             'header' => 'request.header',
+            // 'body' => 'request.body',
         ],
         'coroutine' => [
             'id' => 'coroutine.id',
         ],
         'response' => [
             'status_code' => 'response.status_code',
+            // 'body' => 'response.body',
         ],
     ],
 ];
