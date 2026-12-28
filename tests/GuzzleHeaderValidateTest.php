@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
  * @internal
  * @coversNothing
  */
-final class JaegerDecoderTest extends TestCase
+final class GuzzleHeaderValidateTest extends TestCase
 {
     public function testTraceIdDecoder(): void
     {
@@ -27,9 +27,10 @@ final class JaegerDecoderTest extends TestCase
         self::assertTrue(GuzzleHeaderValidate::isValidHeader('uberctx-40247e74-4e8ccd0c', '1234'));
     }
 
-    public function testSpanIdDecoder(): void
+    public function testHeaderNameAndValue(): void
     {
-        self::assertSame('255d1b261e0fcbc3', JaegerDecoder::spanIdDecoder('2692338002764483523'));
-        self::assertSame('21c2405de0e90c56', JaegerDecoder::spanIdDecoder('21c2405de0e90c56'));
+        self::assertTrue(GuzzleHeaderValidate::isValidHeaderName('x-trace-id'));
+        self::assertFalse(GuzzleHeaderValidate::isValidHeaderName('x trace@id'));
+        self::assertTrue(GuzzleHeaderValidate::isValidHeaderValue('1234'));
     }
 }

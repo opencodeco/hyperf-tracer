@@ -13,6 +13,7 @@ namespace Hyperf\Tracer;
 
 use Hyperf\Context\ApplicationContext;
 use Hyperf\Context\Context;
+use Hyperf\Context\RequestContext;
 use Hyperf\Contract\StdoutLoggerInterface;
 use Hyperf\Coroutine\Coroutine;
 use Hyperf\Engine\Exception\CoroutineDestroyedException;
@@ -36,8 +37,7 @@ trait SpanStarter
     ): Span {
         $root = $this->getTracerRoot(Coroutine::id());
         if (! $root instanceof Span) {
-            /** @var ServerRequestInterface $request */
-            $request = Context::get(ServerRequestInterface::class);
+            $request = RequestContext::getOrNull();
             if (! $request instanceof ServerRequestInterface) {
                 // If the request object is absent, we are probably in a commandline context.
                 // Throwing an exception is unnecessary.

@@ -17,11 +17,14 @@ use Hyperf\Context\ApplicationContext;
 use Hyperf\Contract\ConfigInterface;
 use Hyperf\Di\Container;
 use Hyperf\Tracer\Adapter\JaegerTracerFactory;
+use Hyperf\Tracer\Adapter\NoopTracerFactory;
 use Hyperf\Tracer\TracerFactory;
 use Jaeger\Tracer;
 use Mockery;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
+use OpenTracing\NoopTracer;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /**
  * @internal
@@ -57,13 +60,32 @@ class TracerFactoryTest extends TestCase
         $this->assertInstanceOf(Tracer::class, $factory($container));
     }
 
+    public function testNoopFactory(): void
+    {
+        $config = new Config([
+            'opentracing' => [
+                'default' => 'noop',
+                'tracer' => [
+                    'noop' => [
+                        'driver' => NoopTracerFactory::class,
+                    ],
+                ],
+            ],
+        ]);
+        $container = Mockery::mock(Container::class);
+        $container->allows('get')->with(ConfigInterface::class)->andReturns($config);
+        $container->allows('get')->with(NoopTracerFactory::class)->andReturns(new NoopTracerFactory());
+
+        $this->assertInstanceOf(NoopTracer::class, (new TracerFactory())($container));
+    }
+
     protected function getContainer($config)
     {
         $container = Mockery::mock(Container::class);
 
         $container->allows('get')
             ->with(JaegerTracerFactory::class)
-            ->andReturns(new JaegerTracerFactory($config));
+            ->andReturns(new JaegerTracerFactory($config, Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing()));
 
         $container->allows('get')
             ->with(ConfigInterface::class)
